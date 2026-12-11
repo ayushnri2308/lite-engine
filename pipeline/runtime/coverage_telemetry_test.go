@@ -9,8 +9,42 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/harness/lite-engine/engine"
+	"github.com/harness/lite-engine/engine/spec"
+	"github.com/harness/lite-engine/pipeline"
 	"github.com/harness/ti-client/types"
 )
+
+func TestSetCoverageTelemetryEnv(t *testing.T) {
+	t.Setenv("HARNESS_WORKDIR", t.TempDir())
+	step := &spec.Step{}
+	staleMarker := filepath.Join(pipeline.GetSharedVolPath(), "step1-coverage-telemetry.json")
+	if err := os.MkdirAll(filepath.Dir(staleMarker), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(staleMarker, []byte("stale"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	setTiEnvVariables(step, nil)
+	path := setCoverageTelemetryEnv(step, "step1")
+	if step.Envs[coverageTelemetryEnv] == "" {
+		t.Fatal("env var not set")
+	}
+	if filepath.Base(path) != "step1-coverage-telemetry.json" {
+		t.Fatalf("unexpected marker path %s", path)
+	}
+	if filepath.Dir(path) != pipeline.GetSharedVolPath() {
+		t.Fatalf("marker not in shared volume: %s", path)
+	}
+	// The env var the step container sees must point at the same file the
+	// lite-engine reads back afterwards.
+	if step.Envs[coverageTelemetryEnv] != engine.PathConverter(path) {
+		t.Fatalf("env path %q does not match read path %q", step.Envs[coverageTelemetryEnv], path)
+	}
+	if _, err := os.Stat(staleMarker); !os.IsNotExist(err) {
+		t.Fatalf("stale marker was not removed: %v", err)
+	}
+}
 
 func TestFillCoverageTelemetry(t *testing.T) {
 	dir := t.TempDir()

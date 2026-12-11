@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/harness/lite-engine/engine"
+	"github.com/harness/lite-engine/engine/spec"
 	"github.com/harness/lite-engine/pipeline"
 	"github.com/harness/ti-client/types"
 	"github.com/sirupsen/logrus"
@@ -31,10 +32,10 @@ type coverageTelemetryMarker struct {
 
 // setCoverageTelemetryEnv points the step at a per-step marker file and
 // returns its path for fillCoverageTelemetry.
-func setCoverageTelemetryEnv(envs map[string]string, stepID string) string {
+func setCoverageTelemetryEnv(step *spec.Step, stepID string) string {
 	path := fmt.Sprintf("%s/%s-coverage-telemetry.json", pipeline.GetSharedVolPath(), stepID)
 	_ = os.Remove(path)
-	envs[coverageTelemetryEnv] = engine.PathConverter(path)
+	step.Envs[coverageTelemetryEnv] = engine.PathConverter(path)
 	return path
 }
 

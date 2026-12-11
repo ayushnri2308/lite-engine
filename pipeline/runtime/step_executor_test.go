@@ -28,6 +28,7 @@ import (
 	"github.com/harness/lite-engine/osstats"
 	"github.com/harness/lite-engine/pipeline"
 	tiCfg "github.com/harness/lite-engine/ti/config"
+	"github.com/harness/ti-client/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -493,11 +494,16 @@ func TestConvertPollResponse_SuccessCarriesMetadata(t *testing.T) {
 }
 
 func TestConvertPollResponse_FailureCarriesMetadata(t *testing.T) {
-	// nil envs -> TestSummaryAsOutputEnabled false -> plain-failure branch
-	poll := &api.PollStepResponse{Error: "boom", GitCloneMetadata: sampleGitCloneReceipt}
+	telemetry := &types.TelemetryData{CoverageMetaData: types.CoverageMetaData{Uploaded: true, ReportCount: 1}}
+	poll := &api.PollStepResponse{Error: "boom", GitCloneMetadata: sampleGitCloneReceipt, TelemetryData: telemetry}
 	vm := convertPollResponse(poll, nil)
 	assert.Equal(t, api.Failure, vm.CommandExecutionStatus)
 	assert.Equal(t, sampleGitCloneReceipt, vm.GitCloneMetadata)
+	assert.Equal(t, telemetry, vm.TelemetryData)
+
+	envs := map[string]string{"HARNESS_CI_TEST_SUMMARY_OUTPUT_FF": "true"}
+	vm = convertPollResponse(poll, envs)
+	assert.Equal(t, telemetry, vm.TelemetryData)
 }
 
 func TestPollStepResponse_JSONKey_GitCloneMetadata(t *testing.T) {

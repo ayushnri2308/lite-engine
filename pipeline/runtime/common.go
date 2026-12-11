@@ -284,11 +284,11 @@ func fetchArtifactDataFromArtifactFile(artifactFile string, out io.Writer) ([]by
 
 // setTiEnvVariables sets the environment variables required for TI
 func setTiEnvVariables(step *spec.Step, config *tiCfg.Cfg) {
-	if config == nil || config.GetURL() == "" {
-		return
-	}
 	if step.Envs == nil {
 		step.Envs = map[string]string{}
+	}
+	if config == nil || config.GetURL() == "" {
+		return
 	}
 
 	envMap := step.Envs

@@ -73,7 +73,7 @@ func executeRunTestsV2Step(ctx context.Context, f RunFunc, r *api.StartStepReque
 	setTiEnvVariables(step, tiConfig)
 	step.Entrypoint = r.RunTestsV2.Entrypoint
 	telemetryData := &types.TelemetryData{}
-	coverageMarker := setCoverageTelemetryEnv(step.Envs, step.ID)
+	coverageMarker := setCoverageTelemetryEnv(step, step.ID)
 
 	preCmd, selectedCountsFromReports, err := setupRunTestV2(
 		ctx, &r.RunTestsV2, step.Name, r.WorkingDir, step.ID, log, step.Envs, tiConfig,

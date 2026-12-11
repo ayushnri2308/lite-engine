@@ -351,6 +351,20 @@ func TestShellOutputCaptureCompatibility(t *testing.T) {
 	}
 }
 
+func TestExecuteRunStep_NilEnvs(t *testing.T) {
+	t.Setenv("HARNESS_WORKDIR", t.TempDir())
+	request := &api.StartStepRequest{ID: "nil-envs"}
+	tiConfig := tiCfg.New("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", false, "", "")
+	run := func(_ context.Context, step *spec.Step, _ io.Writer, _, _ bool) (*runnerRuntime.State, error) {
+		require.NotNil(t, step.Envs)
+		require.Equal(t, engine.PathConverter(filepath.Join(pipeline.GetSharedVolPath(), "nil-envs-coverage-telemetry.json")), step.Envs[coverageTelemetryEnv])
+		return &runnerRuntime.State{Exited: true}, nil
+	}
+
+	_, _, _, _, _, _, _, err := executeRunStep(context.Background(), run, request, io.Discard, &tiConfig) //nolint:dogsled
+	require.NoError(t, err)
+}
+
 func TestExecuteRunStep_SetsGitCloneMetadataFileEnvWhenMissing(t *testing.T) {
 	if err := os.MkdirAll(pipeline.GetSharedVolPath(), 0o755); err != nil {
 		t.Fatal(err)
